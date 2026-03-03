@@ -80,3 +80,6 @@ scripts/test-label-e2e-*.log
 
 # Agent coordination config
 .agent-mail.yaml
+
+# Weave coordination state (synced via weave-state repo)
+.weave/

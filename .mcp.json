@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "agent-mail": {
+      "type": "http",
+      "url": "https://agent-mail.internal.mesh/api/",
+      "headers": {
+        "Authorization": "Bearer ${MCP_AGENT_MAIL_TOKEN}"
+      }
+    },
+    "morph-mcp": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@morphllm/morphmcp"
+      ],
+      "env": {
+        "ENABLED_TOOLS": "edit_file,warpgrep_codebase_search"
+      }
+    },
+    "open-pencil": {
+      "type": "stdio",
+      "command": "/home/ubuntu/.bun/bin/openpencil-mcp"
+    }
+  }
+}

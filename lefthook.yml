@@ -1,0 +1,9 @@
+pre-commit:
+  commands:
+    weave-claim:
+      run: bash scripts/hooks/weave-auto-claim.sh
+
+post-commit:
+  commands:
+    weave-sync:
+      run: bash scripts/hooks/weave-sync-push.sh
