@@ -1270,6 +1270,19 @@ func TestHelpSections(t *testing.T) {
 		if !titles["General"] {
 			t.Error("expected General section")
 		}
+
+		foundCopyHint := false
+		for _, section := range sections {
+			for _, hint := range section.Hints {
+				if hint.Key == "Ctrl+Y" && hint.Desc == "Copy selected prompt" {
+					foundCopyHint = true
+					break
+				}
+			}
+		}
+		if !foundCopyHint {
+			t.Error("expected Ctrl+Y copy hint in palette help sections")
+		}
 	})
 
 	t.Run("dashboard sections", func(t *testing.T) {

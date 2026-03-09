@@ -1009,6 +1009,10 @@ func TestKeyMapBindings(t *testing.T) {
 	if !key.Matches(tea.KeyMsg{Type: tea.KeyCtrlF}, keys.ToggleFavorite) {
 		t.Error("Ctrl+F should match ToggleFavorite")
 	}
+
+	if !key.Matches(tea.KeyMsg{Type: tea.KeyCtrlY}, keys.CopyPrompt) {
+		t.Error("Ctrl+Y should match CopyPrompt")
+	}
 }
 
 func TestSelectorKeyMapBindings(t *testing.T) {

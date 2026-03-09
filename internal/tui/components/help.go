@@ -352,6 +352,7 @@ func PaletteHelpSections() []HelpSection {
 				{Key: "1-4", Desc: "Select target (in target phase)"},
 				{Key: "Ctrl+P", Desc: "Pin / unpin command"},
 				{Key: "Ctrl+F", Desc: "Favorite / unfavorite command"},
+				{Key: "Ctrl+Y", Desc: "Copy selected prompt"},
 				{Key: "Type", Desc: "Filter commands"},
 			},
 		},

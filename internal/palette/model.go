@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/reflow/wordwrap"
 
+	"github.com/Dicklesworthstone/ntm/internal/clipboard"
 	"github.com/Dicklesworthstone/ntm/internal/config"
 	"github.com/Dicklesworthstone/ntm/internal/history"
 	"github.com/Dicklesworthstone/ntm/internal/tmux"
@@ -124,6 +125,10 @@ type Model struct {
 	xfSearching bool
 	xfErr       error
 
+	// Non-fatal status shown in command phase (for example, clipboard copy result).
+	statusMsg   string
+	statusError bool
+
 	// Theme and styles
 	theme  theme.Theme
 	styles theme.Styles
@@ -156,6 +161,7 @@ type KeyMap struct {
 	Help           key.Binding
 	TogglePin      key.Binding
 	ToggleFavorite key.Binding
+	CopyPrompt     key.Binding
 	XFSearch       key.Binding
 	Target1        key.Binding
 	Target2        key.Binding
@@ -228,6 +234,10 @@ var keys = KeyMap{
 	ToggleFavorite: key.NewBinding(
 		key.WithKeys("ctrl+f"),
 		key.WithHelp("ctrl+f", "favorite"),
+	),
+	CopyPrompt: key.NewBinding(
+		key.WithKeys("ctrl+y"),
+		key.WithHelp("ctrl+y", "copy prompt"),
 	),
 	XFSearch: key.NewBinding(
 		key.WithKeys("ctrl+k"),
@@ -690,6 +700,10 @@ func (m *Model) updateCommandPhase(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return *m, m.savePaletteState()
 			}
 		}
+
+	case key.Matches(msg, keys.CopyPrompt):
+		m.copySelectedPrompt()
+		return *m, nil
 
 	case key.Matches(msg, keys.XFSearch):
 		m.enterXFSearch()
@@ -1301,6 +1315,14 @@ func (m Model) viewCommandPhase() string {
 	searchIcon := lipgloss.NewStyle().Foreground(t.Mauve).Render(ic.Search + " ")
 	b.WriteString("  " + filterBox.Render(searchIcon+m.filter.View()) + "\n\n")
 
+	if m.statusMsg != "" {
+		msgStyle := lipgloss.NewStyle().Foreground(t.Success)
+		if m.statusError {
+			msgStyle = lipgloss.NewStyle().Foreground(t.Error)
+		}
+		b.WriteString("  " + msgStyle.Render(m.statusMsg) + "\n\n")
+	}
+
 	// ═══════════════════════════════════════════════════════════════
 	// RESPONSIVE LAYOUT: Adapts to terminal width
 	// ═══════════════════════════════════════════════════════════════
@@ -1822,6 +1844,10 @@ func (m Model) renderHelpBar() string {
 			struct {
 				key  string
 				desc string
+			}{"ctrl+y", "copy"},
+			struct {
+				key  string
+				desc string
 			}{"q/ctrl+c", "quit"},
 			struct {
 				key  string
@@ -2040,4 +2066,40 @@ func (m Model) renderTargetHelpBar() string {
 // Result returns the send result after the program exits
 func (m Model) Result() (sent bool, err error) {
 	return m.sent, m.err
+}
+
+func (m *Model) copySelectedPrompt() {
+	if len(m.filtered) == 0 || m.cursor < 0 || m.cursor >= len(m.filtered) {
+		m.statusMsg = "No command selected to copy"
+		m.statusError = true
+		return
+	}
+
+	selected := m.filtered[m.cursor]
+	clip, err := clipboard.New()
+	if err != nil {
+		m.statusMsg = fmt.Sprintf("Clipboard unavailable: %v", err)
+		m.statusError = true
+		return
+	}
+	if !clip.Available() {
+		m.statusMsg = "Clipboard backend unavailable"
+		m.statusError = true
+		return
+	}
+	if err := clip.Copy(selected.Prompt); err != nil {
+		m.statusMsg = fmt.Sprintf("Copy failed via %s: %v", clip.Backend(), err)
+		m.statusError = true
+		return
+	}
+
+	label := strings.TrimSpace(selected.Label)
+	if label == "" {
+		label = strings.TrimSpace(selected.Key)
+	}
+	if label == "" {
+		label = "selected command"
+	}
+	m.statusMsg = fmt.Sprintf("Copied prompt: %s (%s)", label, clip.Backend())
+	m.statusError = false
 }
